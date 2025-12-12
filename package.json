@@ -1,0 +1,25 @@
+{
+  "name": "newsbot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon ./main.js localhost 8080"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rassez/Newsbot.git"
+  },
+  "author": "Rasse",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Rassez/Newsbot/issues"
+  },
+  "homepage": "https://github.com/Rassez/Newsbot#readme",
+  "dependencies": {
+    "dayjs": "^1.11.19",
+    "rss-parser": "^3.13.0"
+  },
+  "type": "module"
+}

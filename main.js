@@ -1,0 +1,127 @@
+import config from "./config.json" assert { type: "json" };
+import Parser from "rss-parser";
+import dayjs from 'dayjs';
+const parser = new Parser();
+const sentNewsDates = new Set();
+
+const CheckRSS = async () => {
+  for (let i = 0; i < config.bots.length; i++) {
+    const news_info = config.bots[i];
+    const feed = await parser.parseURL(news_info.rssUrl);
+    const item = feed.items[0];
+
+    if (!item.pubDate || sentNewsDates.has(item.pubDate)) {
+        continue;
+    }
+
+    const rssResults = parseItem(item, news_info.rssOptions.fields);
+
+    if (news_info.name === "Yle-Uutiset") {
+      rssResults.image = getFullSizeYleImage(rssResults.image);
+    }
+
+    const embed = embedMessage(
+      rssResults.title,
+      rssResults.url,
+      rssResults.category,
+      news_info.avatarUrl,
+      rssResults.description,
+      rssResults.image,
+      rssResults.date,
+      news_info.color,
+      news_info.defaultImage
+    );
+
+    if (!embed) continue;
+
+    const res = await fetch(news_info.webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: null, embeds: [embed] }),
+    });
+
+    console.log(`Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`);
+
+    sentNewsDates.add(item.pubDate);
+  }
+};
+
+const embedMessage = (
+  title,
+  link,
+  author_name,
+  author_icon,
+  description,
+  image_url,
+  date,
+  color,
+  defaultImage
+) => {
+
+  if (!title || !link) return null;
+  const nowTime = dayjs();
+  const capitalizedAuthor = author_name ? author_name.replace(/^(\w)/, (match) => match.toUpperCase()) : "";
+  const fixedImageUrl = image_url || defaultImage;
+
+  return {
+    color: color,
+    title: title,
+    url: link,
+    author: {
+      name: capitalizedAuthor,
+      icon_url: author_icon,
+    },
+    description: description,
+    image: {
+      url: fixedImageUrl,
+    },
+    footer: {
+      text: nowTime.format('D.M.YYYY HH:mm:ss'),
+      icon_url: author_icon,
+    },
+  };
+};
+
+
+function getField(item, path) {
+  const parts = path.split(".");
+  let value = item;
+
+  for (const p of parts) {
+    if (!value || typeof value !== "object") return null;
+
+    const match = p.match(/^(\w+)\[(\d+)\]$/);
+    if (match) {
+      const key = match[1];
+      const index = parseInt(match[2]);
+      value = value[key];
+      if (!Array.isArray(value)) return null;
+      value = value[index];
+    } else {
+      value = value[p];
+    }
+  }
+
+  return value ?? null;
+}
+
+function parseItem(item, fields) {
+  const result = {};
+  for (const key in fields) {
+    result[key] = getField(item, fields[key]);
+  }
+  return result;
+}
+
+function getFullSizeYleImage(url) {
+  return url.replace(/(\/image\/upload\/)[^/]+\/(.*)/, "$1$2");
+}
+  
+// Installation
+const Init = () => {
+  CheckRSS();
+  console.log(`Käynnistetty. \nPäivittyy: ${config.refreshtime} minuutin välein.`);
+  setInterval(CheckRSS, config.refreshtime * 60000);
+};
+
+Init();

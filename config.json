@@ -1,0 +1,42 @@
+{
+  "refreshtime": "5",
+  "bots": [
+    {
+      "name": "Ilta-Sanomat",
+      "webhookUrl": "https://discord.com/api/webhooks/ID/TOKEN",
+      "color": 16711680,
+      "defaultImage": "https://assets.ilcdn.fi/iltalehti_placeholder_some.png",
+      "avatarUrl": "https://play-lh.googleusercontent.com/QeCFHyM7aedTvtrJXJ_5ferVK-4efOCUriOvPDGJLvR1ndkRpvh7t9AxwA7OQKX5Gg",
+      "rssUrl": "https://www.iltalehti.fi/rss/uutiset.xml",
+      "rssOptions": {
+        "fields": {
+          "title": "title",
+          "url": "link",
+          "description": "content",
+          "image": "enclosure.url",
+          "date": "pubDate",
+          "category": "categories[0]"
+        }
+      }
+    },
+
+    {
+      "name": "Yle-Uutiset",
+      "webhookUrl": "https://discord.com/api/webhooks/ID/TOKEN",
+      "color": 1250658,
+      "defaultImage": "https://images.cdn.yle.fi/image/upload/c_crop,h_1076,w_1917,x_0,y_0/ar_1.7777777777777777,c_fill,g_faces,h_431,w_767/dpr_2.0/q_auto:eco/f_auto/fl_lossy/v1732279531/39-1296560665ec1475c098",
+      "avatarUrl": "https://images.cdn.yle.fi/image/upload/f_auto,fl_progressive/q_auto/w_2890,h_2890,c_crop,x_632,y_612/w_700/v1641897373/39-90051461dd5d3129248.jpg",
+      "rssUrl": "https://feeds.yle.fi/uutiset/v1/majorHeadlines/YLE_UUTISET.rss",
+      "rssOptions": {
+        "fields": {
+          "title": "title",
+          "url": "link",
+          "description": "content",
+          "image": "enclosure.url",
+          "date": "pubDate",
+          "category": "categories[0]"
+        }
+      }
+    }
+  ]
+}
