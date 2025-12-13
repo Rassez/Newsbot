@@ -2,7 +2,7 @@
   "refreshtime": "5",
   "bots": [
     {
-      "name": "Ilta-Sanomat",
+      "name": "Iltalehti",
       "webhookUrl": "https://discord.com/api/webhooks/ID/TOKEN",
       "color": 16711680,
       "defaultImage": "https://assets.ilcdn.fi/iltalehti_placeholder_some.png",
@@ -33,6 +33,25 @@
           "url": "link",
           "description": "content",
           "image": "enclosure.url",
+          "date": "pubDate",
+          "category": "categories[0]"
+        }
+      }
+    },
+
+    {
+      "name": "MTV",
+      "webhookUrl": "https://discord.com/api/webhooks/ID/TOKEN",
+      "color": 16711680,
+      "defaultImage": "https://cdn.afterdawn.fi/v3/news/600x400/MTV_uusi_logo.jpg",
+      "avatarUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/MTV3_Logo_2022.svg/1200px-MTV3_Logo_2022.svg.png",
+      "rssUrl": "https://www.mtvuutiset.fi/api/feed/rss/mtv_uusimmat_100",
+      "rssOptions": {
+        "fields": {
+          "title": "title",
+          "url": "link",
+          "description": "content",
+          "image": "thumbnail.$.url",
           "date": "pubDate",
           "category": "categories[0]"
         }
