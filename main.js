@@ -1,48 +1,58 @@
 import config from "./config.json" assert { type: "json" };
 import Parser from "rss-parser";
 import dayjs from 'dayjs';
-const parser = new Parser();
+
+const parser = new Parser({
+  customFields: {
+    item: [["media:content", "thumbnail"]],
+  },
+});
+
 const sentNewsDates = new Set();
 
 const CheckRSS = async () => {
-  for (let i = 0; i < config.bots.length; i++) {
-    const news_info = config.bots[i];
-    const feed = await parser.parseURL(news_info.rssUrl);
-    const item = feed.items[0];
+  try {
+    for (let i = 0; i < config.bots.length; i++) {
+      const news_info = config.bots[i];
+      const feed = await parser.parseURL(news_info.rssUrl);
+      const item = feed.items[0];
 
-    if (!item.pubDate || sentNewsDates.has(item.pubDate)) {
+      if (!item.pubDate || sentNewsDates.has(item.pubDate)) {
+        console.log("Uutinen on julkaistu. Ei julkaista uudestaan.")
         continue;
+      }
+
+      const rssResults = parseItem(item, news_info.rssOptions.fields);
+
+      if (news_info.name === "Yle-Uutiset") {
+        rssResults.image = getFullSizeYleImage(rssResults.image);
+      }
+
+      const embed = embedMessage(
+        rssResults.title,
+        rssResults.url,
+        rssResults.category,
+        news_info.avatarUrl,
+        rssResults.description,
+        rssResults.image,
+        news_info.color,
+        news_info.defaultImage
+      );
+
+      const res = await fetch(news_info.webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: null, embeds: [embed] }),
+      });
+
+      console.log(
+        `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`
+      );
+
+      sentNewsDates.add(item.pubDate);
     }
-
-    const rssResults = parseItem(item, news_info.rssOptions.fields);
-
-    if (news_info.name === "Yle-Uutiset") {
-      rssResults.image = getFullSizeYleImage(rssResults.image);
-    }
-
-    const embed = embedMessage(
-      rssResults.title,
-      rssResults.url,
-      rssResults.category,
-      news_info.avatarUrl,
-      rssResults.description,
-      rssResults.image,
-      rssResults.date,
-      news_info.color,
-      news_info.defaultImage
-    );
-
-    if (!embed) continue;
-
-    const res = await fetch(news_info.webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: null, embeds: [embed] }),
-    });
-
-    console.log(`Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`);
-
-    sentNewsDates.add(item.pubDate);
+  } catch (error) {
+    console.log(error);
   }
 };
 
@@ -53,7 +63,6 @@ const embedMessage = (
   author_icon,
   description,
   image_url,
-  date,
   color,
   defaultImage
 ) => {
