@@ -8,7 +8,7 @@ const parser = new Parser({
   },
 });
 
-const sentNewsDates = new Set();
+const lastPublished = new Map();
 
 const CheckRSS = async () => {
   try {
@@ -17,8 +17,9 @@ const CheckRSS = async () => {
       const feed = await parser.parseURL(news_info.rssUrl);
       const item = feed.items[0];
 
-      if (!item.pubDate || sentNewsDates.has(item.pubDate)) {
-        console.log("Uutinen on julkaistu. Ei julkaista uudestaan.")
+      const lastDate = lastPublished.get(news_info.name);
+
+      if (!item.pubDate || (lastDate && item.pubDate <= lastDate)) {
         continue;
       }
 
@@ -49,7 +50,7 @@ const CheckRSS = async () => {
         `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`
       );
 
-      sentNewsDates.add(item.pubDate);
+      lastPublished.set(news_info.name, item.pubDate);
     }
   } catch (error) {
     console.log(error);
