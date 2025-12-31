@@ -12,9 +12,8 @@ const lastPublished = new Map();
 
 const CheckRSS = async () => {
   try {
-    for (let i = 0; i < config.bots.length; i++) {
-      const news_info = config.bots[i];
-      const feed = await parser.parseURL(news_info.rssUrl);
+    for (const news_info of config.bots) {
+      let feed = await parser.parseURL(news_info.rssUrl);
       const item = feed.items[0];
 
       const lastDate = lastPublished.get(news_info.name);
@@ -45,12 +44,14 @@ const CheckRSS = async () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: null, embeds: [embed] }),
       });
+      await res.arrayBuffer();
 
       console.log(
         `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`
       );
 
       lastPublished.set(news_info.name, item.pubDate);
+      feed = null;
     }
   } catch (error) {
     console.log(error);
@@ -128,10 +129,14 @@ function getFullSizeYleImage(url) {
 }
   
 // Installation
-const Init = () => {
-  CheckRSS();
-  console.log(`Käynnistetty. \nPäivittyy: ${config.refreshtime} minuutin välein.`);
-  setInterval(CheckRSS, config.refreshtime * 60000);
+const Init = async () => {
+  try {
+    await CheckRSS();
+    const used = process.memoryUsage().heapUsed / 1024 / 1024;
+    console.log(`Muisti: ${Math.round(used * 100) / 100} MB`);
+  } finally {
+    setTimeout(Init, config.refreshtime * 6000);
+  }
 };
 
 Init();
