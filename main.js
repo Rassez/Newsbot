@@ -17,8 +17,9 @@ const CheckRSS = async () => {
       const item = feed.items[0];
 
       const lastDate = lastPublished.get(news_info.name);
-
-      if (!item.pubDate || (lastDate && item.pubDate <= lastDate)) {
+      if (!item.pubDate || (lastDate && lastDate === item.pubDate)) {
+        console.log(`${news_info.name}: Ei uusia uutisia.`);
+        feed = null;
         continue;
       }
 
@@ -135,7 +136,7 @@ const Init = async () => {
     const used = process.memoryUsage().heapUsed / 1024 / 1024;
     console.log(`Muisti: ${Math.round(used * 100) / 100} MB`);
   } finally {
-    setTimeout(Init, config.refreshtime * 6000);
+    setTimeout(Init, config.refreshtime * 60000);
   }
 };
 
