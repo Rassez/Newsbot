@@ -14,8 +14,8 @@ const parser = new Parser({
 const lastPublished = new Map<string, string>();
 
 const CheckRSS = async () => {
-  try {
-    for (const news_info of config.bots) {
+  for (const news_info of config.bots) {
+    try {
       const feed = await parser.parseURL(news_info.rssUrl);
       const item = feed.items[0];
 
@@ -39,7 +39,7 @@ const CheckRSS = async () => {
         rssResults.description,
         rssResults.image,
         news_info.color,
-        news_info.defaultImage
+        news_info.defaultImage,
       );
 
       const res = await fetch(news_info.webhookUrl, {
@@ -49,14 +49,16 @@ const CheckRSS = async () => {
       });
       await res.arrayBuffer();
 
+      // log only the webhook id: the rest of the URL is a secret token
+      const webhookId = new URL(news_info.webhookUrl).pathname.split("/")[3];
       console.log(
-        `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Status: ${res.status}`
+        `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Julkaistu: ${dayjs(item.pubDate).format("D.M.YYYY HH:mm:ss")}. Webhook: ${webhookId}. Status: ${res.status}`,
       );
 
       lastPublished.set(news_info.name, item.pubDate);
+    } catch (error) {
+      console.log(`${news_info.name}:`, error);
     }
-  } catch (error) {
-    console.log(error);
   }
 };
 
@@ -68,11 +70,13 @@ const embedMessage = (
   description: string | null,
   image_url: string | null,
   color: number,
-  defaultImage: string
+  defaultImage: string,
 ) => {
   if (!title || !link) return null;
   const nowTime = dayjs();
-  const capitalizedAuthor = author_name ? author_name.replace(/^(\w)/, (match) => match.toUpperCase()) : "";
+  const capitalizedAuthor = author_name
+    ? author_name.replace(/^(\w)/, (match) => match.toUpperCase())
+    : "";
   const fixedImageUrl = image_url || defaultImage;
 
   return {
@@ -116,7 +120,10 @@ function getField(item: unknown, path: string): string | null {
   return value ?? null;
 }
 
-function parseItem(item: unknown, fields: Bot["rssOptions"]["fields"]): RssResults {
+function parseItem(
+  item: unknown,
+  fields: Bot["rssOptions"]["fields"],
+): RssResults {
   const result = {} as RssResults;
   for (const key in fields) {
     const k = key as keyof RssResults;
