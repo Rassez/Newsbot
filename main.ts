@@ -74,7 +74,7 @@ const CheckRSS = async () => {
           const res = await fetch(webhook.url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content: null, embeds: [embed] }),
+            body: JSON.stringify({ content: null, avatar_url: news_info.avatarUrl, embeds: [embed] }),
           });
           await res.arrayBuffer();
           console.log(
