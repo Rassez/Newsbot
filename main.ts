@@ -1,6 +1,9 @@
-import config from "./config.json" assert { type: "json" };
+import config from "./config.json" with { type: "json" };
 import Parser from "rss-parser";
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
+
+type Bot = (typeof config.bots)[number];
+type RssResults = Record<keyof Bot["rssOptions"]["fields"], string | null>;
 
 const parser = new Parser({
   customFields: {
@@ -8,24 +11,23 @@ const parser = new Parser({
   },
 });
 
-const lastPublished = new Map();
+const lastPublished = new Map<string, string>();
 
 const CheckRSS = async () => {
   try {
     for (const news_info of config.bots) {
-      let feed = await parser.parseURL(news_info.rssUrl);
+      const feed = await parser.parseURL(news_info.rssUrl);
       const item = feed.items[0];
 
       const lastDate = lastPublished.get(news_info.name);
-      if (!item.pubDate || (lastDate && lastDate === item.pubDate)) {
+      if (!item?.pubDate || (lastDate && lastDate === item.pubDate)) {
         console.log(`${news_info.name}: Ei uusia uutisia.`);
-        feed = null;
         continue;
       }
 
       const rssResults = parseItem(item, news_info.rssOptions.fields);
 
-      if (news_info.name === "Yle-Uutiset") {
+      if (news_info.name === "Yle-Uutiset" && rssResults.image) {
         rssResults.image = getFullSizeYleImage(rssResults.image);
       }
 
@@ -52,7 +54,6 @@ const CheckRSS = async () => {
       );
 
       lastPublished.set(news_info.name, item.pubDate);
-      feed = null;
     }
   } catch (error) {
     console.log(error);
@@ -60,16 +61,15 @@ const CheckRSS = async () => {
 };
 
 const embedMessage = (
-  title,
-  link,
-  author_name,
-  author_icon,
-  description,
-  image_url,
-  color,
-  defaultImage
+  title: string | null,
+  link: string | null,
+  author_name: string | null,
+  author_icon: string,
+  description: string | null,
+  image_url: string | null,
+  color: number,
+  defaultImage: string
 ) => {
-
   if (!title || !link) return null;
   const nowTime = dayjs();
   const capitalizedAuthor = author_name ? author_name.replace(/^(\w)/, (match) => match.toUpperCase()) : "";
@@ -88,24 +88,23 @@ const embedMessage = (
       url: fixedImageUrl,
     },
     footer: {
-      text: nowTime.format('D.M.YYYY HH:mm:ss'),
+      text: nowTime.format("D.M.YYYY HH:mm:ss"),
       icon_url: author_icon,
     },
   };
 };
 
-
-function getField(item, path) {
+function getField(item: unknown, path: string): string | null {
   const parts = path.split(".");
-  let value = item;
+  let value: any = item;
 
   for (const p of parts) {
     if (!value || typeof value !== "object") return null;
 
     const match = p.match(/^(\w+)\[(\d+)\]$/);
     if (match) {
-      const key = match[1];
-      const index = parseInt(match[2]);
+      const key = match[1]!;
+      const index = parseInt(match[2]!);
       value = value[key];
       if (!Array.isArray(value)) return null;
       value = value[index];
@@ -117,18 +116,19 @@ function getField(item, path) {
   return value ?? null;
 }
 
-function parseItem(item, fields) {
-  const result = {};
+function parseItem(item: unknown, fields: Bot["rssOptions"]["fields"]): RssResults {
+  const result = {} as RssResults;
   for (const key in fields) {
-    result[key] = getField(item, fields[key]);
+    const k = key as keyof RssResults;
+    result[k] = getField(item, fields[k]);
   }
   return result;
 }
 
-function getFullSizeYleImage(url) {
+function getFullSizeYleImage(url: string): string {
   return url.replace(/(\/image\/upload\/)[^/]+\/(.*)/, "$1$2");
 }
-  
+
 // Installation
 const Init = async () => {
   try {
@@ -136,7 +136,7 @@ const Init = async () => {
     const used = process.memoryUsage().heapUsed / 1024 / 1024;
     console.log(`Muisti: ${Math.round(used * 100) / 100} MB`);
   } finally {
-    setTimeout(Init, config.refreshtime * 60000);
+    setTimeout(Init, Number(config.refreshtime) * 60000);
   }
 };
 

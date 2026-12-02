@@ -1,11 +1,13 @@
 {
   "name": "newsbot",
   "version": "1.0.0",
-  "description": "",
-  "main": "main.js",
+  "description": "Discord bot that posts the latest Finnish news from RSS feeds (Iltalehti, Yle, MTV) to channels via webhooks",
+  "main": "main.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon ./main.js localhost 8080"
+    "dev": "node --watch main.ts",
+    "start": "node main.ts",
+    "typecheck": "tsc"
   },
   "repository": {
     "type": "git",
@@ -18,8 +20,12 @@
   },
   "homepage": "https://github.com/Rassez/Newsbot#readme",
   "dependencies": {
-    "dayjs": "^1.11.19",
+    "dayjs": "^1.11.23",
     "rss-parser": "^3.13.0"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
 }
