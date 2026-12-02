@@ -2,7 +2,7 @@ import config from "./config.json" with { type: "json" };
 import Parser from "rss-parser";
 import dayjs from "dayjs";
 
-type Bot = (typeof config.bots)[number];
+type Bot = (typeof config.feeds)[number];
 type RssResults = Record<keyof Bot["rssOptions"]["fields"], string | null>;
 
 const parser = new Parser({
@@ -13,8 +13,32 @@ const parser = new Parser({
 
 const lastPublished = new Map<string, string>();
 
+// a missing .env is fine: the host may set the variables itself
+try {
+  process.loadEnvFile();
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+}
+
+const webhooks = config.webhooks.flatMap((webhook) => {
+  const url = process.env[webhook.urlEnv];
+  if (!url) {
+    console.log(`Varoitus: webhookin "${webhook.name}" ympäristömuuttuja ${webhook.urlEnv} puuttuu .env-tiedostosta. Webhook ohitetaan.`);
+    return [];
+  }
+  return [{ ...webhook, url }];
+});
+
+for (const webhook of webhooks) {
+  for (const name of webhook.feeds) {
+    if (!config.feeds.some((f) => f.name === name)) {
+      console.log(`Varoitus: webhookin "${webhook.name}" uutiskanavaa "${name}" ei löydy config.jsonin feeds-listasta.`);
+    }
+  }
+}
+
 const CheckRSS = async () => {
-  for (const news_info of config.bots) {
+  for (const news_info of config.feeds) {
     try {
       const feed = await parser.parseURL(news_info.rssUrl);
       const item = feed.items[0];
@@ -42,18 +66,24 @@ const CheckRSS = async () => {
         news_info.defaultImage,
       );
 
-      const res = await fetch(news_info.webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: null, embeds: [embed] }),
-      });
-      await res.arrayBuffer();
-
-      // log only the webhook id: the rest of the URL is a secret token
-      const webhookId = new URL(news_info.webhookUrl).pathname.split("/")[3];
-      console.log(
-        `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Julkaistu: ${dayjs(item.pubDate).format("D.M.YYYY HH:mm:ss")}. Webhook: ${webhookId}. Status: ${res.status}`,
-      );
+      const publishedAt = dayjs(item.pubDate).format("D.M.YYYY HH:mm:ss");
+      for (const webhook of webhooks) {
+        if (!webhook.feeds.includes(news_info.name)) continue;
+        // per-webhook try: one failing webhook must not block the others
+        try {
+          const res = await fetch(webhook.url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: null, embeds: [embed] }),
+          });
+          await res.arrayBuffer();
+          console.log(
+            `Uusi uutinen julkaistu. Julkaisija: ${news_info.name}. Julkaistu: ${publishedAt}. Webhook: ${webhook.name}. Status: ${res.status}`,
+          );
+        } catch (error) {
+          console.log(`${news_info.name} -> ${webhook.name}:`, error);
+        }
+      }
 
       lastPublished.set(news_info.name, item.pubDate);
     } catch (error) {
